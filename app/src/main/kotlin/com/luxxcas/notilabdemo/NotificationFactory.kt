@@ -110,7 +110,6 @@ object NotificationFactory {
                 channel = CH_NORMAL
                 title = "持续通知测试"
                 body = customBody ?: "持续通知 seq=$tag"
-                ongoing = true
                 return postOngoing(context, channel, title, body, tag, n)
             }
             else -> {
