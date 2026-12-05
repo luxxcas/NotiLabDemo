@@ -57,6 +57,10 @@ adb shell am broadcast -a com.luxxcas.notilabdemo.POST --es type normal --ei cou
 
 # 清空全部通知
 adb shell am broadcast -a com.luxxcas.notilabdemo.CLEAR
+
+# 把一段 ASCII 文本写入系统剪贴板（再长按输入框粘贴，绕过中文输入法误转换）
+adb shell am broadcast -n com.luxxcas.notilabdemo/.TriggerReceiver \
+    -a com.luxxcas.notilabdemo.CLIPBOARD --es text "com.luxxcas.notilabdemo"
 ```
 
 参数：

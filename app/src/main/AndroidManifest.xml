@@ -31,6 +31,7 @@
             <intent-filter>
                 <action android:name="com.luxxcas.notilabdemo.POST" />
                 <action android:name="com.luxxcas.notilabdemo.CLEAR" />
+                <action android:name="com.luxxcas.notilabdemo.CLIPBOARD" />
             </intent-filter>
         </receiver>
     </application>
