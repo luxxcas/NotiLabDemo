@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple bell shape to signal "notification source" -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,30 L54,26 A5,5 0 1,1 64,26 L64,30 A18,18 0 0,1 78,48 L78,58 L84,68 L84,72 L24,72 L24,68 L30,58 L30,48 A18,18 0 0,1 44,30 L44,26 A5,5 0 1,1 54,26 Z M44,78 A10,10 0 0,0 64,78 Z" />
+</vector>

@@ -1,0 +1,77 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install fresh Android command-line tools
+        run: |
+          curl -sSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
+          mkdir -p "$ANDROID_HOME/cmdline-tools-fresh"
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools-fresh"
+          mv "$ANDROID_HOME/cmdline-tools-fresh/cmdline-tools" "$ANDROID_HOME/cmdline-tools-fresh/latest"
+          echo "SDKMGR=$ANDROID_HOME/cmdline-tools-fresh/latest/bin/sdkmanager --sdk_root=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Accept licenses and install SDK platform
+        run: |
+          yes | $SDKMGR --licenses > /dev/null 2>&1 || true
+          $SDKMGR "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk notilabdemo.apk
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: NotiLabDemo ${{ inputs.tag }}
+          body: |
+            Notification signal source for verifying NotiLab's listener / replacement behaviour.
+
+            NOT a standalone product. Use it together with NotiLab (https://github.com/luxxcas/NotiLab):
+            grant NotiLab notification access, select this app in its watched-app list, then fire
+            notifications from this app's UI or via `adb shell am broadcast` and observe NotiLab's
+            diagnostic log.
+
+            adb example:
+              adb shell am broadcast -a com.luxxcas.notilabdemo.POST --es type keyword --es body "test ## msg"
+          files: notilabdemo.apk
