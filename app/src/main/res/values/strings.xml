@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NotiLab 测试信号源</string>
-    <string name="hint">通知信号源 · 供 NotiLab 监听/替换验证使用</string>
+    <string name="app_name">NotiLabDemo</string>
 </resources>

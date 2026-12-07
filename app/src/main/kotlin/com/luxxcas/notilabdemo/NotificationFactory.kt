@@ -4,54 +4,69 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Minimal notification signal source for NotiLab verification.
- * Two kinds only: with keyword (##) and without. Every notification is tagged with an
- * increasing sequence + timestamp and logged, so it can be aligned with NotiLab's diag log.
- */
+/** WeChat-like notification signal source for NotiLab rule verification. */
 object NotificationFactory {
+    const val KEYWORD = "NotiLabTest"
+    const val CHANNEL = "wechat_like"
     private const val TAG = "NotiLabDemo"
-    const val CHANNEL = "demo_signal"
-    const val KEYWORD = "##"
 
-    private val seq = AtomicInteger(0)
+    enum class Mode { TITLE_KEYWORD, BODY_KEYWORD, PLAIN }
+
+    private val seq = AtomicInteger()
     private val timeFmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
     fun ensureChannel(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) != null) return
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "测试信号", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "NotiLab 测试通知；声音可在系统设置中修改"
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(CHANNEL) != null) return
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, "微信（测试）", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "模拟微信通知，用于验证 NotiLab 规则"
                 enableVibration(true)
-            }
+            },
         )
         Log.i(TAG, "created channel $CHANNEL")
     }
 
-    /** @param keyword true -> body contains ## (triggers keyword rules); false -> plain text. */
-    fun post(context: Context, keyword: Boolean): String {
+    /** Posts one notification and returns a tag usable for log correlation. */
+    fun post(context: Context, mode: Mode): String {
         ensureChannel(context)
-        val n = seq.incrementAndGet()
-        val tag = "$n@${timeFmt.format(Date(System.currentTimeMillis()))}"
-        val body = if (keyword) "$KEYWORD 测试消息 seq=$tag" else "普通测试消息 seq=$tag"
-        val title = if (keyword) "关键词测试" else "普通测试"
+        val number = seq.incrementAndGet()
+        val tag = "$number@${timeFmt.format(Date(System.currentTimeMillis()))}"
 
-        val notification = androidx.core.app.NotificationCompat.Builder(context, CHANNEL)
+        val title: String
+        val body: String
+        when (mode) {
+            Mode.TITLE_KEYWORD -> {
+                title = "微信消息 · $KEYWORD"
+                body = "你有一条新消息（标题命中测试） seq=$tag"
+            }
+            Mode.BODY_KEYWORD -> {
+                title = "微信消息"
+                body = "张三：$KEYWORD，今晚一起吃饭？ seq=$tag"
+            }
+            Mode.PLAIN -> {
+                title = "微信消息"
+                body = "你有一条新消息。 seq=$tag"
+            }
+        }
+
+        val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(body))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
-            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-        context.getSystemService(NotificationManager::class.java).notify(n, notification)
-        Log.i(TAG, "POST keyword=$keyword tag=$tag body=[$body]")
+
+        context.getSystemService(NotificationManager::class.java).notify(number, notification)
+        Log.i(TAG, "POST mode=$mode tag=$tag title=[$title] body=[$body]")
         return tag
     }
 

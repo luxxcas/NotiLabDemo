@@ -4,8 +4,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- White bell silhouette for notification small icon -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,3 L12,2 A1.5,1.5 0 1,1 15,2 L15,3 A6,6 0 0,1 21,9 L21,12 L23,16 L23,17 L1,17 L1,16 L3,12 L3,9 A6,6 0 0,1 9,3 L9,2 A1.5,1.5 0 1,1 12,2 Z M9,19 A3,3 0 0,0 15,19 Z" />
+        android:pathData="M12,3a5,5 0 0,0 -5,5v4l-2,3h14l-2,-3v-4a5,5 0 0,0 -5,-5zM10,18a2,2 0 0,0 4,0z" />
 </vector>

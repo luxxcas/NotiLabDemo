@@ -7,32 +7,18 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.NotiLabDemo">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/app_name"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!--
-          Exported on purpose: this is a test harness. Allows adb shell am broadcast
-          to generate notifications without any UI interaction. NOT for production use.
-        -->
-        <receiver
-            android:name=".TriggerReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.luxxcas.notilabdemo.POST" />
-                <action android:name="com.luxxcas.notilabdemo.CLEAR" />
-            </intent-filter>
-        </receiver>
     </application>
-
 </manifest>

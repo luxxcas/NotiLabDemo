@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NotiLabDemo" parent="Theme.AppCompat.Light.DarkActionBar">
-        <item name="colorPrimary">#FF2962FF</item>
-        <item name="colorPrimaryDark">#FF1A4FC0</item>
-        <item name="colorAccent">#FF2962FF</item>
+    <style name="Theme.NotiLabDemo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF2F3F5</item>
     </style>
 </resources>
