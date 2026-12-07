@@ -6,26 +6,16 @@
 >
 > 如果你是在找"通知管理/铃声替换"类应用，**这个仓库不是你要找的东西**——请看 [NotiLab](https://github.com/luxxcas/NotiLab)。本仓库是它的配套测试夹具（test fixture），随 NotiLab 的开发验证需求演进，不适合日常使用。
 
-## 为什么需要它
-
-真实 App（QQ、微信）的通知时序不可控、渠道结构复杂、且每次测试都要人工发消息。NotiLabDemo 解决这些痛点：
-
-- **可控**：一条 adb 命令就能发任意类型通知，无需人工操作
-- **可对齐**：每条通知的标题/正文都带全局递增序号 `@序号@时间`，NotiLab 的诊断日志会记录完整通知正文，两边日志一比对就能精确算出 NLS 回调延迟、确认捕获了哪条
-- **可隔离**：每种测试场景走独立通知渠道，可以在系统设置里单独改某个渠道的声音（例如设为"无"来测试源头静音策略）
-- **可连发**：支持一次发 N 条、指定间隔，用来复现竞态/时序问题
-
 ## 功能
 
-四种通知类型 + 持续通知，各有固定渠道：
+极简，只有两类通知：
 
-| 类型 | 渠道 ID | 说明 |
-|---|---|---|
-| 普通 | `demo_normal` | 系统默认通知音 |
-| 关键词 | `demo_keyword` | 正文含 `##`，触发 NotiLab 的 M0 关键词规则 |
-| 静音 | `demo_silent` | 渠道级无声音 |
-| 自定义声音 | `demo_custom` | 可在系统设置里指定声音，测试渠道换声 |
-| 持续 | 走 `demo_normal` | `ongoing=true`，测 NotiLab 是否正确跳过 |
+- **带关键词**（正文含 `##`）— 触发 NotiLab 的关键词规则
+- **不带关键词** — 纯文本，用于对照"未命中"行为
+
+每条通知都带全局递增序号 + 时间戳（`seq=N@HH:mm:ss.SSS`），并写入 logcat。NotiLab 的诊断日志记录完整通知正文，两边一比对即可算出捕获时序。
+
+所有通知走同一个渠道 `demo_signal`，声音可在系统设置里修改。
 
 ## 用法
 
@@ -33,67 +23,43 @@
 
 1. 安装本 APK 与 [NotiLab](https://github.com/luxxcas/NotiLab)
 2. 给 NotiLab 授予"通知读取权限"（NLS）
-3. 在 NotiLab 的"应用"页勾选 `NotiLab 测试信号源`（或开启"监听全部"）
+3. 在 NotiLab 的规则里，把本 App（`com.luxxcas.notilabdemo`）加入来源应用
 4. 给本 Demo 授予"发布通知"权限（Android 13+ 首次打开会弹窗）
 
 ### 2. 触发通知
 
-**方式 A：界面按钮** — 打开本 App，点对应按钮。
+**界面按钮**：打开本 App，点"发送带关键词通知"或"发送不带关键词通知"。
 
-**方式 B：adb 广播（推荐，可自动化）**
+**adb 广播（推荐，可自动化）**：
 
 ```bash
-# 普通通知
-adb shell am broadcast -a com.luxxcas.notilabdemo.POST --es type normal
-
-# 关键词通知（触发 NotiLab 规则）
-adb shell am broadcast -a com.luxxcas.notilabdemo.POST --es type keyword --es body "hello ## world"
-
-# 静音渠道通知
-adb shell am broadcast -a com.luxxcas.notilabdemo.POST --es type silent
-
-# 连续发 5 条，间隔 200ms（测时序/竞态）
-adb shell am broadcast -a com.luxxcas.notilabdemo.POST --es type normal --ei count 5 --el gap 200
-
-# 清空全部通知
-adb shell am broadcast -a com.luxxcas.notilabdemo.CLEAR
-
-# 把一段 ASCII 文本写入系统剪贴板（再长按输入框粘贴，绕过中文输入法误转换）
+# 带关键词（触发规则）
 adb shell am broadcast -n com.luxxcas.notilabdemo/.TriggerReceiver \
-    -a com.luxxcas.notilabdemo.CLIPBOARD --es text "com.luxxcas.notilabdemo"
+    -a com.luxxcas.notilabdemo.POST --ez keyword true
+
+# 不带关键词（对照）
+adb shell am broadcast -n com.luxxcas.notilabdemo/.TriggerReceiver \
+    -a com.luxxcas.notilabdemo.POST --ez keyword false
+
+# 清空
+adb shell am broadcast -n com.luxxcas.notilabdemo/.TriggerReceiver \
+    -a com.luxxcas.notilabdemo.CLEAR
 ```
 
-参数：
-- `type`: `normal` / `keyword` / `silent` / `custom` / `ongoing`（默认 `normal`）
-- `body`: 自定义正文（默认自动生成带序号的正文）
-- `count`: 连发条数，1–50（默认 1）
-- `gap`: 连发间隔毫秒，0–10000（默认 0）
+> 必须用显式组件 `-n com.luxxcas.notilabdemo/.TriggerReceiver`：Android 8+ 对静态 receiver 的隐式广播不生效。
 
-### 3. 观察结果
-
-本 App 每条通知都会打 logcat：
+### 3. 观察
 
 ```bash
-adb logcat -s NotiLabDemo:I
-# I/NotiLabDemo: POST type=keyword channel=demo_keyword tag=12@14:35:22.431 body=[## 测试消息 seq=12@14:35:22.431]
+adb logcat -s NotiLabDemo:I     # 本 App：发出的通知
+adb logcat -s NotiLabDiag:D     # NotiLab：捕获/替换/抑制日志
 ```
 
-NotiLab 侧：
-
-```bash
-adb logcat -s NotiLabDiag:D
-```
-
-两边的 `tag` / 正文一致，即可对齐分析。
+两边正文一致，即可对齐分析。
 
 ## 构建
 
-交由 GitHub Actions 构建（本地无需 Android SDK）：
-
-- **CI**：push main / PR 时自动 `assembleDebug`
-- **Release**：手动触发 `release.yml`，产出 `notilabdemo.apk`
-
-APK 使用 debug 签名（固定、可覆盖安装）。
+交由 GitHub Actions：push main 跑 CI（`assembleDebug`），手动触发 `release.yml` 产出 `notilabdemo.apk`。debug 签名（注意：CI runner 每次生成的 debug 签名不同，升级安装需先卸载旧版）。
 
 ## 仓库关系
 
